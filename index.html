@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Camera finder</title>
+<meta name="claude:search" content="An interactive camera buying checklist. Choose what you shoot, budget, sensor size and must-have features, tick off the pre-purchase checks, and a ranked shortlist of current mirrorless cameras from Sony, Canon, Nikon, Fujifilm, Panasonic and OM System updates live. Also works as a camera comparison and buying guide.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: two columns. Left is the checklist you work through, right is the live shortlist (sticky on wide screens). */
+:root {
+  --bg: #edf0f2;
+  --surface: #f8f9fa;
+  --ink: #14181c;
+  --muted: #5b6670;
+  --line: #d3d9de;
+  --chip: #e1e6ea;
+  --accent: #d8392b;
+  --good: #1f7a55;
+  --head: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1214; --surface: #171b1f; --ink: #e8ecef; --muted: #93a0aa;
+    --line: #2a3138; --chip: #222930; --accent: #ff5a4a; --good: #4cc38a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1214; --surface: #171b1f; --ink: #e8ecef; --muted: #93a0aa;
+  --line: #2a3138; --chip: #222930; --accent: #ff5a4a; --good: #4cc38a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5;
+  padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1180px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--head); margin: 0; text-wrap: balance; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: end; justify-content: space-between; padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.rec { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+h1 { font-size: 30px; letter-spacing: -0.02em; }
+.sub { color: var(--muted); margin: 4px 0 0; max-width: 46ch; }
+.toppick { font-family: var(--mono); font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.toppick b { font-family: var(--head); font-size: 18px; color: var(--ink); font-weight: 600; letter-spacing: -0.01em; }
+.toppick a { color: var(--ink); }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* checklist */
+.progress { display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+.progress .bar { flex: 1; height: 4px; background: var(--chip); border-radius: 2px; overflow: hidden; }
+.progress .bar i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .25s; }
+.reset { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; cursor: pointer; font-size: 12.5px; color: var(--muted); }
+.reset:hover { color: var(--ink); border-color: var(--muted); }
+
+.sec { border-top: 1px solid var(--line); padding: 18px 0 6px; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 0 10px; }
+.sec .n { font-family: var(--mono); color: var(--muted); font-size: 13px; padding-top: 3px; }
+.sec h2 { font-size: 18px; letter-spacing: -0.01em; margin-bottom: 12px; }
+.q { margin-bottom: 16px; }
+.q > .lbl { display: block; font-weight: 600; font-size: 14px; margin-bottom: 7px; }
+.q .hint { color: var(--muted); font-weight: 400; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip { background: var(--chip); border: 1px solid transparent; border-radius: 999px; padding: 6px 13px; cursor: pointer; font-size: 14px; line-height: 1.3; }
+.chip:hover { border-color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); max-width: 100%; }
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.seg span { display: block; padding: 7px 14px; font-size: 14px; border-right: 1px solid var(--line); cursor: pointer; }
+.seg label:last-child span { border-right: 0; }
+.seg input:checked + span { background: var(--ink); color: var(--bg); }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.slider { display: flex; align-items: center; gap: 14px; }
+.slider input { flex: 1; min-width: 0; accent-color: var(--ink); }
+.slider output { font-family: var(--mono); font-size: 15px; min-width: 7ch; text-align: right; }
+
+.task { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; cursor: pointer; }
+.task input { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--ink); flex: none; }
+.task span { min-width: 0; }
+.task input:checked + span { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+
+/* results */
+.results { position: sticky; top: 16px; }
+@media (max-width: 900px) { .results { position: static; } }
+.rhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.rhead h2 { font-size: 20px; }
+.count { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+.stack { display: grid; gap: 10px; margin-top: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.card.first { border-color: var(--ink); }
+.ctop { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+.cname { display: flex; gap: 10px; align-items: baseline; min-width: 0; }
+.rank { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.card h3 { font-size: 18px; letter-spacing: -0.01em; }
+.card.first h3 { font-size: 21px; }
+.price { font-family: var(--mono); font-size: 14px; }
+.spec { font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin: 3px 0 10px; }
+.meter { position: relative; height: 16px; margin: 2px 0 10px; }
+.meter .track { position: absolute; left: 0; right: 0; top: 6px; height: 8px; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 10%); border-bottom: 1px solid var(--line); }
+.meter .fill { position: absolute; left: 0; top: 10px; height: 4px; background: var(--ink); border-radius: 0 2px 2px 0; transition: width .3s; }
+.meter .needle { position: absolute; top: 0; width: 10px; height: 10px; margin-left: -5px; background: var(--accent); clip-path: polygon(0 0, 100% 0, 50% 100%); transition: left .3s; }
+.fit { font-family: var(--mono); font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.tag { font-size: 12.5px; border: 1px solid var(--line); border-radius: 5px; padding: 2px 8px; }
+.tag.g { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
+.note { margin: 6px 0 0; font-size: 14px; }
+.trade { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
+.trade b { color: var(--ink); font-weight: 600; }
+.empty { background: var(--surface); border: 1px dashed var(--muted); border-radius: 10px; padding: 18px; margin-top: 12px; }
+.more { margin-top: 12px; font-size: 13.5px; color: var(--muted); }
+.more b { color: var(--ink); font-weight: 500; }
+
+.cmp-wrap { margin-top: 18px; }
+.cmp-wrap h3 { font-size: 16px; margin-bottom: 8px; }
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child th, tr:last-child td { border-bottom: 0; }
+thead th { font-family: var(--head); font-size: 14px; white-space: nowrap; }
+tbody th { font-weight: 500; color: var(--muted); white-space: nowrap; }
+td.m { font-family: var(--mono); font-size: 12.5px; }
+
+footer { margin-top: 34px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; max-width: 80ch; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand"><span class="rec" aria-hidden="true"></span><h1>Camera finder</h1></div>
+      <p class="sub">Work down the checklist. Your answers rank current mirrorless cameras on the right as you go.</p>
+    </div>
+    <div class="toppick" id="toppick" aria-live="polite"></div>
+  </header>
+
+  <div class="grid">
+    <main id="checklist" aria-label="Camera buying checklist">
+      <div class="progress"><span id="progtext">Checks done 0/0</span><div class="bar"><i id="progbar"></i></div><button class="reset" id="reset" type="button">Reset</button></div>
+
+      <section class="sec"><div class="n">1</div><div>
+        <h2>Define your needs</h2>
+        <div class="q"><span class="lbl">What will you shoot? <span class="hint">Pick all that apply.</span></span><div class="chips" id="subjects"></div></div>
+        <div class="q"><span class="lbl">Experience and use</span>
+          <div class="seg" id="exp" role="radiogroup" aria-label="Experience and use"></div></div>
+        <div class="q"><span class="lbl">Budget for the body <span class="hint">Lenses and accessories come on top.</span></span>
+          <div class="slider"><input type="range" id="budget" min="500" max="7000" step="100" aria-label="Body budget"><output id="budgetout" for="budget"></output></div></div>
+      </div></section>
+
+      <section class="sec"><div class="n">2</div><div>
+        <h2>System and lenses</h2>
+        <div class="q"><span class="lbl">Brand leaning <span class="hint">Leave empty for no preference.</span></span><div class="chips" id="brands"></div></div>
+        <div class="q" id="t2"></div>
+      </div></section>
+
+      <section class="sec"><div class="n">3</div><div>
+        <h2>Core specs</h2>
+        <div class="q"><span class="lbl">Sensor size</span><div class="seg" id="sensor" role="radiogroup" aria-label="Sensor size"></div></div>
+        <div class="q"><span class="lbl">Must-haves <span class="hint">Cameras without these drop out.</span></span><div class="chips" id="must"></div></div>
+      </div></section>
+
+      <section class="sec"><div class="n">4</div><div>
+        <h2>Video</h2>
+        <div class="q"><span class="lbl">How much video will you shoot?</span><div class="seg" id="video" role="radiogroup" aria-label="Video use"></div></div>
+        <div class="q" id="t4"></div>
+      </div></section>
+
+      <section class="sec"><div class="n">5</div><div>
+        <h2>Handling and build</h2>
+        <div class="q" id="t5"></div>
+      </div></section>
+
+      <section class="sec"><div class="n">6</div><div>
+        <h2>Practical details</h2>
+        <div class="q" id="t6"></div>
+      </div></section>
+
+      <section class="sec"><div class="n">7</div><div>
+        <h2>Cost and purchase</h2>
+        <div class="q" id="t7"></div>
+      </div></section>
+
+      <section class="sec"><div class="n">8</div><div>
+        <h2>Final check</h2>
+        <div class="q" id="t8"></div>
+      </div></section>
+    </main>
+
+    <aside class="results" id="results" aria-label="Your shortlist"></aside>
+  </div>
+
+  <footer>
+    Prices are rounded, approximate US body-only figures from recent reviews and change often, so confirm before buying. Ratings are my own summary of review consensus on a 1 to 5 scale, not lab measurements. The Fujifilm X-T30 III is the camera that started this comparison.
+  </footer>
+</div>
+
+<script>
+(function () {
+  // s: video, action, low (low light), stills, begin (easy to start), pro (pro workflow), lens (ecosystem), compact
+  var CAMS = [
+    { id: "xt30", name: "Fujifilm X-T30 III", brand: "Fujifilm", fmt: "APS-C", price: 1000, mp: 26, ibis: false, sealed: false, s: { video: 3, action: 3, low: 3, stills: 4, begin: 4, pro: 2, lens: 3, compact: 5 }, note: "Film simulation dial in the smallest, lightest body in its class.", trade: "No stabilization or weather sealing, and a small grip." },
+    { id: "xt5", name: "Fujifilm X-T5", brand: "Fujifilm", fmt: "APS-C", price: 1700, mp: 40, ibis: true, sealed: true, s: { video: 3, action: 3, low: 3, stills: 5, begin: 3, pro: 3, lens: 4, compact: 3 }, note: "40MP, about 7 stops of stabilization and a dial for everything. The most recommended APS-C camera for stills.", trade: "Tilting screen and a video spec that trails the hybrids." },
+    { id: "xs20", name: "Fujifilm X-S20", brand: "Fujifilm", fmt: "APS-C", price: 1300, mp: 26, ibis: true, sealed: false, s: { video: 4, action: 3, low: 3, stills: 4, begin: 4, pro: 2, lens: 3, compact: 3 }, note: "Hybrid pick with stabilization and long battery life.", trade: "Not weather sealed." },
+    { id: "xm5", name: "Fujifilm X-M5", brand: "Fujifilm", fmt: "APS-C", price: 800, mp: 26, ibis: false, sealed: false, s: { video: 4, action: 2, low: 3, stills: 3, begin: 4, pro: 1, lens: 3, compact: 5 }, note: "Lightest interchangeable-lens X Series body, aimed at vloggers.", trade: "No stabilization, sealing or viewfinder-first handling." },
+    { id: "a6700", name: "Sony a6700", brand: "Sony", fmt: "APS-C", price: 1700, mp: 26, ibis: true, sealed: true, s: { video: 4, action: 4, low: 3, stills: 4, begin: 3, pro: 3, lens: 5, compact: 4 }, note: "AI autofocus, stabilization, 4K up to 120p and weather sealing in a small body.", trade: "Menus take time to learn; costs more than its APS-C rivals." },
+    { id: "zve10", name: "Sony ZV-E10 II", brand: "Sony", fmt: "APS-C", price: 1000, mp: 26, ibis: false, sealed: false, s: { video: 4, action: 3, low: 3, stills: 3, begin: 5, pro: 2, lens: 5, compact: 5 }, note: "Video-first body with 4K 10-bit and a fully articulating screen.", trade: "No stabilization, and stills handling is secondary." },
+    { id: "r100", name: "Canon EOS R100", brand: "Canon", fmt: "APS-C", price: 480, mp: 24, ibis: false, sealed: false, s: { video: 2, action: 2, low: 2, stills: 3, begin: 5, pro: 1, lens: 3, compact: 5 }, note: "Cheapest way into Canon RF with a light body and built-in flash.", trade: "4K24 only and basic controls." },
+    { id: "r50", name: "Canon EOS R50", brand: "Canon", fmt: "APS-C", price: 700, mp: 24, ibis: false, sealed: false, s: { video: 3, action: 3, low: 3, stills: 3, begin: 5, pro: 1, lens: 3, compact: 5 }, note: "Best budget starter with Dual Pixel AF II and friendly controls.", trade: "Feels entry-level and has no stabilization." },
+    { id: "r10", name: "Canon EOS R10", brand: "Canon", fmt: "APS-C", price: 980, mp: 24, ibis: false, sealed: false, s: { video: 3, action: 4, low: 3, stills: 3, begin: 4, pro: 2, lens: 3, compact: 4 }, note: "Fast 15fps bursts and well-laid-out controls for the money.", trade: "No stabilization and a cropped 4K60." },
+    { id: "r7", name: "Canon EOS R7", brand: "Canon", fmt: "APS-C", price: 1500, mp: 32.5, ibis: true, sealed: true, s: { video: 4, action: 5, low: 3, stills: 4, begin: 2, pro: 3, lens: 3, compact: 3 }, note: "The APS-C action camera: 15fps mechanical, 30fps electronic, dual card slots.", trade: "Small grip and rolling shutter at 30fps." },
+    { id: "z50ii", name: "Nikon Z50II", brand: "Nikon", fmt: "APS-C", price: 1000, mp: 21, ibis: false, sealed: false, s: { video: 4, action: 3, low: 3, stills: 3, begin: 4, pro: 2, lens: 3, compact: 4 }, note: "Excellent handling and AF with a strong two-lens kit.", trade: "Lower resolution and no stabilization for the price." },
+    { id: "z30", name: "Nikon Z30", brand: "Nikon", fmt: "APS-C", price: 700, mp: 21, ibis: false, sealed: false, s: { video: 4, action: 2, low: 3, stills: 3, begin: 4, pro: 1, lens: 3, compact: 5 }, note: "Budget vlogging body with a flip-out screen.", trade: "No viewfinder, no stabilization." },
+    { id: "om5", name: "OM System OM-5", brand: "OM System", fmt: "Micro Four Thirds", price: 1000, mp: 20, ibis: true, sealed: true, s: { video: 3, action: 3, low: 2, stills: 3, begin: 3, pro: 3, lens: 4, compact: 4 }, note: "Compact, strongly weather sealed and well stabilized for hiking and travel.", trade: "Smaller sensor, so weaker in low light." },
+    { id: "om3", name: "OM System OM-3", brand: "OM System", fmt: "Micro Four Thirds", price: 2000, mp: 20, ibis: true, sealed: true, s: { video: 3, action: 4, low: 2, stills: 3, begin: 3, pro: 3, lens: 4, compact: 4 }, note: "Rated the best compact and travel option in one 2026 roundup.", trade: "Premium price for a small sensor." },
+    { id: "gh7", name: "Panasonic Lumix GH7", brand: "Panasonic", fmt: "Micro Four Thirds", price: 2200, mp: 25, ibis: true, sealed: true, s: { video: 5, action: 3, low: 2, stills: 3, begin: 2, pro: 4, lens: 4, compact: 2 }, note: "Serious video tool with deep recording options and strong stabilization.", trade: "Bulky, and stills are not its focus." },
+    { id: "r8", name: "Canon EOS R8", brand: "Canon", fmt: "Full-frame", price: 1300, mp: 24, ibis: false, sealed: false, s: { video: 4, action: 4, low: 4, stills: 4, begin: 3, pro: 3, lens: 4, compact: 4 }, note: "Lightest full-frame RF body, sharing the R6 II's sensor and AF.", trade: "No stabilization, one card slot, lighter build." },
+    { id: "z5ii", name: "Nikon Z5 II", brand: "Nikon", fmt: "Full-frame", price: 1700, mp: 24.5, ibis: true, sealed: true, s: { video: 3, action: 3, low: 4, stills: 4, begin: 3, pro: 3, lens: 4, compact: 3 }, note: "Best value full-frame in several guides, with stabilization and sealing.", trade: "Video specs and burst speed are a step behind the Z6 III." },
+    { id: "s5ii", name: "Panasonic Lumix S5 II", brand: "Panasonic", fmt: "Full-frame", price: 1700, mp: 24, ibis: true, sealed: true, s: { video: 5, action: 2, low: 4, stills: 3, begin: 3, pro: 3, lens: 3, compact: 2 }, note: "Top full-frame video value for most people.", trade: "Slower autofocus and a smaller L-mount lens range." },
+    { id: "a7c2", name: "Sony a7C II", brand: "Sony", fmt: "Full-frame", price: 2200, mp: 33, ibis: true, sealed: true, s: { video: 4, action: 3, low: 4, stills: 4, begin: 3, pro: 3, lens: 5, compact: 4 }, note: "Full-frame image quality in a body that stays discreet on the street.", trade: "Small grip and a modest battery for the size." },
+    { id: "a7iv", name: "Sony a7 IV", brand: "Sony", fmt: "Full-frame", price: 2000, mp: 33, ibis: true, sealed: true, s: { video: 4, action: 3, low: 4, stills: 4, begin: 3, pro: 4, lens: 5, compact: 3 }, note: "Proven hybrid all-rounder with dual cards and the widest lens choice.", trade: "Succeeded by the a7 V, so check for deals." },
+    { id: "z6iii", name: "Nikon Z6 III", brand: "Nikon", fmt: "Full-frame", price: 2500, mp: 24.5, ibis: true, sealed: true, s: { video: 5, action: 4, low: 5, stills: 4, begin: 2, pro: 4, lens: 4, compact: 3 }, note: "Partially stacked sensor, 6K video and a very bright viewfinder.", trade: "Costs more than the Z5 II for similar resolution." },
+    { id: "r6iii", name: "Canon EOS R6 Mark III", brand: "Canon", fmt: "Full-frame", price: 2800, mp: 32.5, ibis: true, sealed: true, s: { video: 5, action: 5, low: 5, stills: 4, begin: 2, pro: 4, lens: 4, compact: 3 }, note: "No weak spots: 40fps, 7K RAW video and strong stabilization. Often named best all-rounder.", trade: "Price, and RF lenses are expensive." },
+    { id: "a7v", name: "Sony a7 V", brand: "Sony", fmt: "Full-frame", price: 2900, mp: 33, ibis: true, sealed: true, s: { video: 5, action: 4, low: 5, stills: 4, begin: 2, pro: 4, lens: 5, compact: 3 }, note: "Partially stacked 33MP sensor, 30fps bursts and 4K120. Rated the best full-frame by one lab.", trade: "Premium price for mid-range resolution." },
+    { id: "a7r6", name: "Sony a7R VI", brand: "Sony", fmt: "Full-frame", price: 4500, mp: 66.8, ibis: true, sealed: true, s: { video: 4, action: 3, low: 4, stills: 5, begin: 1, pro: 5, lens: 5, compact: 2 }, note: "66.8MP for landscape, studio and fine detail work.", trade: "Large files and a high price." },
+    { id: "r5ii", name: "Canon EOS R5 Mark II", brand: "Canon", fmt: "Full-frame", price: 4400, mp: 45, ibis: true, sealed: true, s: { video: 5, action: 5, low: 4, stills: 5, begin: 1, pro: 5, lens: 4, compact: 2 }, note: "45MP stacked sensor with 8K RAW. The hybrid flagship most pros pick.", trade: "Expensive and heavy on storage." },
+    { id: "z8", name: "Nikon Z8", brand: "Nikon", fmt: "Full-frame", price: 4000, mp: 45, ibis: true, sealed: true, s: { video: 5, action: 5, low: 4, stills: 5, begin: 1, pro: 5, lens: 4, compact: 2 }, note: "Flagship performance without flagship bulk, for wildlife, sport and weddings.", trade: "Price and complexity." },
+    { id: "a1ii", name: "Sony A1 II", brand: "Sony", fmt: "Full-frame", price: 7000, mp: 50, ibis: true, sealed: true, s: { video: 5, action: 5, low: 5, stills: 5, begin: 1, pro: 5, lens: 5, compact: 2 }, note: "Sony's flagship: 50MP stacked, 30fps, 8K video.", trade: "Priced for working professionals." }
+  ];
+
+  var SUBJECTS = [
+    { id: "travel", label: "Travel and street" },
+    { id: "portrait", label: "Portraits" },
+    { id: "landscape", label: "Landscapes" },
+    { id: "action", label: "Sports and wildlife" },
+    { id: "video", label: "Video and vlogging" },
+    { id: "family", label: "Family and everyday" }
+  ];
+  var EXP = [["start", "Just starting"], ["enth", "Enthusiast"], ["pro", "Paid or professional work"]];
+  var SENSOR = [["any", "Any"], ["apsc", "APS-C or smaller"], ["ff", "Full-frame"]];
+  var VIDEO = [["none", "Rarely"], ["some", "Sometimes"], ["lots", "A lot"]];
+  var BRANDS = ["Sony", "Canon", "Nikon", "Fujifilm", "Panasonic", "OM System"];
+  var MUST = [["sealed", "Weather sealing"], ["ibis", "In-body stabilization"], ["compact", "Small and light"], ["action", "Fast action autofocus"], ["low", "Strong low light"]];
+
+  var TASKS = {
+    t2: [["lensexist", "Confirmed the lenses I want exist for this mount"], ["lensprice", "Checked lens prices and used or third-party options"], ["kit", "Decided between the kit lens and body only"]],
+    t4: [["v4k", "Checked 4K/60 crop factor and overheating limits"], ["vscreen", "Checked the screen type and mic input"]],
+    t5: [["held", "Held it in a store and the grip is comfortable"], ["buttons", "Buttons and dials are easy to reach"], ["evf", "Viewfinder and screen are bright and usable"]],
+    t6: [["battery", "Checked battery life and USB charging"], ["cards", "Card slots and card type suit my work"], ["app", "Wi-Fi, Bluetooth and the phone app work well"]],
+    t7: [["total", "Total cost includes battery, cards, bag and a lens"], ["used", "Compared new, refurbished and used prices"], ["seller", "Return policy, warranty and authorized seller checked"]],
+    t8: [["reviews", "Read two or three recent reviews of my shortlist"], ["samples", "Compared sample images at my usual ISO"], ["enjoy", "Picked the camera I will enjoy using, not the best spec sheet"]]
+  };
+
+  var DEFAULT = { subjects: ["travel"], exp: "enth", budget: 1700, sensor: "any", video: "some", brands: [], must: [], ticks: {} };
+  var KEY = "camera-finder-v1";
+  var st = load();
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) { var o = JSON.parse(raw); return Object.assign({}, DEFAULT, o, { ticks: o.ticks || {} }); }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(DEFAULT));
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+
+  function $(id) { return document.getElementById(id); }
+  function money(n) { return "$" + n.toLocaleString("en-US"); }
+  function toggle(arr, v) { var i = arr.indexOf(v); if (i < 0) arr.push(v); else arr.splice(i, 1); }
+
+  /* ---------- build controls ---------- */
+  function chipRow(el, items, list, key) {
+    el.innerHTML = items.map(function (it) {
+      var id = it[0], label = it[1];
+      return '<button type="button" class="chip" data-k="' + key + '" data-v="' + id + '" aria-pressed="' + (list.indexOf(id) >= 0) + '">' + label + "</button>";
+    }).join("");
+  }
+  function segRow(el, name, items, cur) {
+    el.innerHTML = items.map(function (it) {
+      return '<label><input type="radio" name="' + name + '" value="' + it[0] + '"' + (cur === it[0] ? " checked" : "") + "><span>" + it[1] + "</span></label>";
+    }).join("");
+  }
+  function taskRows(el, items) {
+    el.innerHTML = items.map(function (it) {
+      return '<label class="task"><input type="checkbox" id="tk-' + it[0] + '" data-tick="' + it[0] + '"' + (st.ticks[it[0]] ? " checked" : "") + "><span>" + it[1] + "</span></label>";
+    }).join("");
+  }
+  function buildControls() {
+    chipRow($("subjects"), SUBJECTS.map(function (s) { return [s.id, s.label]; }), st.subjects, "subjects");
+    segRow($("exp"), "exp", EXP, st.exp);
+    $("budget").value = st.budget;
+    chipRow($("brands"), BRANDS.map(function (b) { return [b, b]; }), st.brands, "brands");
+    segRow($("sensor"), "sensor", SENSOR, st.sensor);
+    chipRow($("must"), MUST, st.must, "must");
+    segRow($("video"), "video", VIDEO, st.video);
+    Object.keys(TASKS).forEach(function (k) { taskRows($(k), TASKS[k]); });
+    updateBudgetLabel();
+    updateProgress();
+  }
+  function updateBudgetLabel() { $("budgetout").textContent = st.budget >= 7000 ? "No limit" : "up to " + money(st.budget); }
+  function updateProgress() {
+    var all = [];
+    Object.keys(TASKS).forEach(function (k) { TASKS[k].forEach(function (t) { all.push(t[0]); }); });
+    var done = all.filter(function (id) { return st.ticks[id]; }).length;
+    $("progtext").textContent = "Checks done " + done + "/" + all.length;
+    $("progbar").style.width = Math.round(done / all.length * 100) + "%";
+  }
+
+  /* ---------- scoring ---------- */
+  function weights() {
+    var w = { video: 0, action: 0, low: 1, stills: 1.5, begin: 0, pro: 0, lens: 1, compact: 0 };
+    var add = function (o) { Object.keys(o).forEach(function (k) { w[k] += o[k]; }); };
+    st.subjects.forEach(function (s) {
+      if (s === "travel") add({ compact: 3, stills: 1, begin: 0.5, low: 0.5 });
+      if (s === "portrait") add({ stills: 2, low: 2, lens: 2 });
+      if (s === "landscape") add({ stills: 3 });
+      if (s === "action") add({ action: 4, lens: 1, pro: 0.5 });
+      if (s === "video") add({ video: 4, low: 1 });
+      if (s === "family") add({ begin: 2, compact: 2 });
+    });
+    if (st.exp === "start") add({ begin: 3 });
+    if (st.exp === "enth") add({ stills: 0.5 });
+    if (st.exp === "pro") add({ pro: 3, lens: 2 });
+    add({ video: st.video === "none" ? 0 : st.video === "some" ? 1.5 : 4 });
+    return w;
+  }
+  function passes(c) {
+    if (st.sensor === "apsc" && c.fmt === "Full-frame") return false;
+    if (st.sensor === "ff" && c.fmt !== "Full-frame") return false;
+    for (var i = 0; i < st.must.length; i++) {
+      var m = st.must[i];
+      if (m === "sealed" && !c.sealed) return false;
+      if (m === "ibis" && !c.ibis) return false;
+      if (m === "compact" && c.s.compact < 4) return false;
+      if (m === "action" && c.s.action < 4) return false;
+      if (m === "low" && c.s.low < 4) return false;
+    }
+    return true;
+  }
+  function fit(c, w) {
+    var num = 0, den = 0;
+    Object.keys(w).forEach(function (k) { num += w[k] * c.s[k]; den += w[k] * 5; });
+    var f = den ? num / den : 0.5;
+    var cap = st.budget >= 7000 ? 7000 : st.budget;
+    f += 0.05 * Math.max(0, 1 - c.price / cap);
+    if (st.subjects.indexOf("landscape") >= 0 && c.sealed) f += 0.03;
+    if (st.brands.length && st.brands.indexOf(c.brand) < 0) f -= 0.12;
+    return Math.max(0, Math.min(1, f));
+  }
+  var LABEL = { video: "Strong video", action: "Fast autofocus and bursts", low: "Good in low light", stills: "Excellent stills quality", begin: "Easy to start with", pro: "Pro-grade workflow", lens: "Deep lens lineup", compact: "Small and light" };
+
+  function rank() {
+    var w = weights();
+    var inBudget = CAMS.filter(function (c) { return st.budget >= 7000 || c.price <= st.budget; });
+    var over = CAMS.length - inBudget.length;
+    var ok = inBudget.filter(passes);
+    var scored = ok.map(function (c) { return { c: c, f: fit(c, w) }; }).sort(function (a, b) { return b.f - a.f; });
+    return { scored: scored, over: over, inBudget: inBudget.length, w: w };
+  }
+
+  /* ---------- render results ---------- */
+  function reasons(c, w) {
+    var keys = Object.keys(w).filter(function (k) { return w[k] > 0 && c.s[k] >= 4; })
+      .sort(function (a, b) { return w[b] * c.s[b] - w[a] * c.s[a]; }).slice(0, 3);
+    var tags = keys.map(function (k) { return '<span class="tag g">' + LABEL[k] + "</span>"; });
+    if (c.sealed && (st.must.indexOf("sealed") >= 0 || st.subjects.indexOf("landscape") >= 0)) tags.push('<span class="tag g">Weather sealed</span>');
+    if (c.ibis && st.must.indexOf("ibis") >= 0) tags.push('<span class="tag g">In-body stabilization</span>');
+    return tags.join("");
+  }
+  function sizeWord(c) { return c.s.compact >= 4 ? "Small" : c.s.compact === 3 ? "Medium" : "Large"; }
+
+  function renderResults() {
+    var r = rank();
+    var list = r.scored.slice(0, 5);
+    var top = list[0];
+    $("toppick").innerHTML = top
+      ? 'Top pick right now<b>' + top.c.name + '</b><a href="#results">See the shortlist</a>'
+      : 'No camera matches yet<a href="#results">Relax a must-have</a>';
+
+    var html = '<div class="rhead"><h2>Your shortlist</h2><span class="count">' + r.scored.length + " of " + CAMS.length + " match</span></div>";
+    if (!list.length) {
+      html += '<div class="empty"><b>Nothing matches these must-haves.</b><p style="margin:6px 0 0">' + (r.inBudget === 0 ? "Every camera here is above your budget." : "Try dropping a must-have, widening the sensor size or raising the budget.") + "</p></div>";
+      $("results").innerHTML = html;
+      return;
+    }
+    html += '<div class="stack">';
+    list.forEach(function (x, i) {
+      var c = x.c, pct = Math.round(x.f * 100);
+      html += '<article class="card' + (i === 0 ? " first" : "") + '">' +
+        '<div class="ctop"><div class="cname"><span class="rank">' + (i + 1) + '</span><h3>' + c.name + '</h3></div><span class="price">~' + money(c.price) + "</span></div>" +
+        '<div class="spec">' + c.fmt + " · " + c.mp + "MP · " + sizeWord(c) + " body · " + (c.ibis ? "IBIS" : "no IBIS") + " · " + (c.sealed ? "sealed" : "not sealed") + "</div>" +
+        '<div class="meter" role="img" aria-label="Fit ' + pct + ' out of 100"><div class="track"></div><div class="fill" style="width:' + pct + '%"></div><div class="needle" style="left:' + pct + '%"></div></div>' +
+        '<div class="fit"><span>Fit for your answers</span><span>' + pct + "/100</span></div>" +
+        '<div class="tags">' + reasons(c, r.w) + "</div>" +
+        '<p class="note">' + c.note + "</p>" +
+        '<p class="trade"><b>Trade-off.</b> ' + c.trade + "</p></article>";
+    });
+    html += "</div>";
+
+    var rest = r.scored.slice(5, 11).map(function (x) { return x.c.name; });
+    var extra = [];
+    if (rest.length) extra.push("<b>Also close:</b> " + rest.join(", ") + ".");
+    if (r.over) extra.push(r.over + " model" + (r.over > 1 ? "s are" : " is") + " above your budget and hidden.");
+    if (extra.length) html += '<p class="more">' + extra.join(" ") + "</p>";
+
+    var t3 = list.slice(0, 3);
+    html += '<div class="cmp-wrap"><h3>Top ' + t3.length + " side by side</h3><div class=\"scroll\"><table><thead><tr><th></th>" +
+      t3.map(function (x) { return "<th>" + x.c.name + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      row("Sensor", t3, function (c) { return c.fmt; }) +
+      row("Price (body)", t3, function (c) { return "~" + money(c.price); }, true) +
+      row("Resolution", t3, function (c) { return c.mp + "MP"; }, true) +
+      row("Stabilization", t3, function (c) { return c.ibis ? "In-body" : "Lens only"; }) +
+      row("Weather sealing", t3, function (c) { return c.sealed ? "Yes" : "No"; }) +
+      row("Size", t3, function (c) { return sizeWord(c); }) +
+      row("Autofocus and bursts", t3, function (c) { return c.s.action + "/5"; }, true) +
+      row("Video", t3, function (c) { return c.s.video + "/5"; }, true) +
+      row("Low light", t3, function (c) { return c.s.low + "/5"; }, true) +
+      row("Lens ecosystem", t3, function (c) { return c.s.lens + "/5"; }, true) +
+      "</tbody></table></div></div>";
+    $("results").innerHTML = html;
+  }
+  function row(label, items, fn, mono) {
+    return "<tr><th>" + label + "</th>" + items.map(function (x) { return "<td" + (mono ? ' class="m"' : "") + ">" + fn(x.c) + "</td>"; }).join("") + "</tr>";
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("button.chip");
+    if (b) {
+      var k = b.getAttribute("data-k"), v = b.getAttribute("data-v");
+      toggle(st[k], v);
+      b.setAttribute("aria-pressed", st[k].indexOf(v) >= 0);
+      save(); renderResults();
+    }
+  });
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.name === "exp") st.exp = t.value;
+    else if (t.name === "sensor") st.sensor = t.value;
+    else if (t.name === "video") st.video = t.value;
+    else if (t.hasAttribute && t.hasAttribute("data-tick")) { st.ticks[t.getAttribute("data-tick")] = t.checked; updateProgress(); save(); return; }
+    else return;
+    save(); renderResults();
+  });
+  $("budget").addEventListener("input", function (e) {
+    st.budget = parseInt(e.target.value, 10);
+    updateBudgetLabel(); save(); renderResults();
+  });
+  $("reset").addEventListener("click", function () {
+    st = JSON.parse(JSON.stringify(DEFAULT));
+    save(); buildControls(); renderResults();
+  });
+
+  buildControls();
+  renderResults();
+})();
+</script>
+</body>
+</html>
